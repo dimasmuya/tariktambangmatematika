@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarik Tambang Matematika</title>
+    <!-- Muat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Font kustom untuk tampilan yang lebih menarik */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        /* Transisi untuk pergerakan tambang */
+        #rope {
+            transition: transform 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-blue-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-3xl bg-white rounded-lg shadow-2xl p-6 md:p-8">
+        
+        <h1 class="text-3xl font-bold text-center text-blue-800 mb-6">
+            Tarik Tambang Matematika
+        </h1>
+        <p class="text-center text-gray-600 mb-6">
+            Jawab soal dengan benar untuk menarik tambang ke pihak tim-mu!
+        </p>
+
+        <!-- VISUAL TARIK TAMBANG -->
+        <div class="w-full h-20 bg-green-200 rounded-lg p-4 mb-6 relative overflow-hidden">
+            <!-- Zona Kemenangan -->
+            <div class="absolute left-0 top-0 h-full w-1/6 bg-blue-300 opacity-50 z-0">
+                 <span class="absolute left-2 top-1/2 -translate-y-1/2 font-bold text-blue-800">TIM A</span>
+            </div>
+            <div class="absolute right-0 top-0 h-full w-1/6 bg-red-300 opacity-50 z-0">
+                <span class="absolute right-2 top-1/2 -translate-y-1/2 font-bold text-red-800">TIM B</span>
+            </div>
+            
+            <!-- Garis Tengah -->
+            <div class="absolute left-1/2 -translate-x-1/2 top-0 h-full w-1.5 bg-white z-10"></div>
+            
+            <!-- Tambang -->
+            <div id="rope" class="absolute left-1/2 top-1/2 -translate-y-1/2 w-48 h-4 bg-yellow-600 z-20" style="transform: translateX(-50%);">
+                <!-- Penanda Tengah Tambang -->
+                <div class="absolute left-1/2 -translate-x-1/2 -top-2 w-1 h-8 bg-red-600"></div>
+            </div>
+        </div>
+
+        <!-- KONTEN PERMAINAN -->
+        <div id="game-content" class="bg-gray-50 p-6 rounded-lg shadow-inner">
+            
+            <!-- Tampilan Giliran -->
+            <div id="turn-display" class_default="text-2xl font-bold text-center mb-4" class="text-2xl font-bold text-center mb-4">
+                Giliran Tim...
+            </div>
+
+            <!-- Tampilan Soal -->
+            <div id="question-container" class="">
+                <p id="question-text" class="text-lg text-gray-800 mb-6 min-h-[50px]">
+                    Soal akan muncul di sini.
+                </p>
+                
+                <!-- Pilihan Jawaban -->
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Opsi akan dimasukkan oleh JS -->
+                </div>
+            </div>
+
+            <!-- Tampilan Hasil/Pemenang -->
+            <div id="result-container" class="hidden text-center">
+                <h2 id="result-title" class="text-3xl font-bold mb-4"></h2>
+                <p id="result-message" class="text-lg text-gray-700 mb-6"></p>
+                <button id="restart-button" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg text-lg transition duration-300">
+                    Main Lagi
+                </button>
+            </div>
+            
+        </div>
+
+    </div>
+
+    <script>
+        // --- KUMPULAN SOAL ---
+        // Topik: 1. Bentuk Umum, 2. Akar-akar, 3. Diskriminan
+        const questionPool = [ // Diubah dari allQuestions menjadi questionPool
+            {
+                q: "Di bawah ini yang BUKAN merupakan bentuk umum persamaan kuadrat $ax^2 + bx + c = 0$ adalah...",
+                o: ["$x^2 + 2x + 1 = 0$", "$2x^2 - 3x = 0$", "$5x + 10 = 0$", "$x^2 - 16 = 0$"],
+                a: "$5x + 10 = 0$" // Ini persamaan linear
+            },
+            {
+                q: "Ubah persamaan $3x^2 - 6x = 8$ ke dalam bentuk umum. Berapakah nilai $a, b,$ dan $c$?",
+                o: ["a=3, b=-6, c=8", "a=3, b=-6, c=-8", "a=3, b=6, c=8", "a=3, b=6, c=-8"],
+                a: "a=3, b=-6, c=-8" // $3x^2 - 6x - 8 = 0$
+            },
+            {
+                q: "Manakah di bawah ini yang merupakan salah satu akar dari persamaan $x^2 - 7x + 12 = 0$?",
+                o: ["x = 2", "x = 3", "x = -3", "x = -4"],
+                a: "x = 3" // (x-3)(x-4) = 0
+            },
+            {
+                q: "Himpunan penyelesaian dari persamaan kuadrat $x^2 - 25 = 0$ adalah...",
+                o: ["{5}", "{-5}", "{5, -5}", "{25}"],
+                a: "{5, -5}" // $x^2 = 25$ -> $x = \pm 5$
+            },
+            {
+                q: "Jika $x_1$ dan $x_2$ adalah akar-akar dari $x^2 + 4x - 12 = 0$, maka nilai dari $x_1 + x_2$ adalah...",
+                o: ["-12", "12", "4", "-4"],
+                a: "-4" // Rumus: $-b/a = -4/1$
+            },
+            {
+                q: "Dari persamaan $2x^2 - 8x + 6 = 0$, nilai dari $x_1 \cdot x_2$ adalah...",
+                o: ["3", "-3", "4", "-4"],
+                a: "3" // Rumus: $c/a = 6/2$
+            },
+            {
+                q: "Nilai diskriminan (D) dari persamaan $x^2 + 6x + 9 = 0$ adalah...",
+                o: ["0", "36", "72", "-36"],
+                a: "0" // $D = b^2 - 4ac = 6^2 - 4(1)(9) = 36 - 36 = 0$
+            },
+            {
+                q: "Rumus diskriminan adalah $D = b^2 - 4ac$. Jika nilai $D < 0$, maka persamaan kuadrat tersebut memiliki...",
+                o: ["$2 akar real berbeda", "1 akar real (kembar)", "Tidak punya akar real", "Akar yang tak terhingga"],
+                a: "Tidak punya akar real" // Akar imajiner/khayal
+            },
+            {
+                q: "Tentukan nilai diskriminan dari $2x^2 + 3x - 5 = 0$!",
+                o: ["-31", "-49", "49", "31"],
+                a: "49" // $D = 3^2 - 4(2)(-5) = 9 + 40 = 49$
+            },
+            {
+                q: "Persamaan $x^2 - 8x + p = 0$ memiliki akar kembar. Berapakah nilai $p$?",
+                o: ["8", "16", "-8", "-16"],
+                a: "16" // Akar kembar -> D = 0. $(-8)^2 - 4(1)(p) = 0 \Rightarrow 64 - 4p = 0 \Rightarrow 4p = 64 \Rightarrow p = 16$
+            },
+            // --- SOAL TAMBAHAN ---
+            {
+                q: "Ubah persamaan $2x(x-3) = 5$ ke bentuk umum. Nilai $a, b, c$ adalah...",
+                o: ["a=2, b=-3, c=5", "a=2, b=-6, c=5", "a=2, b=-6, c=-5", "a=2, b=3, c=-5"],
+                a: "a=2, b=-6, c=-5" // $2x^2 - 6x - 5 = 0$
+            },
+            {
+                q: "Bentuk umum dari persamaan $x^2 = 3(x-1)$ adalah...",
+                o: ["$x^2 - 3x + 3 = 0$", "$x^2 - 3x - 3 = 0$", "$x^2 + 3x - 3 = 0$", "$x^2 + 3x + 3 = 0$"],
+                a: "$x^2 - 3x + 3 = 0$" // $x^2 = 3x - 3 \Rightarrow x^2 - 3x + 3 = 0$
+            },
+            {
+                q: "Manakah yang merupakan salah satu akar dari $2x^2 - 5x - 3 = 0$?",
+                o: ["x = 1", "x = -1", "x = 3", "x = 1/2"],
+                a: "x = 3" // $(2x+1)(x-3) = 0 \Rightarrow x = -1/2$ atau $x = 3$
+            },
+            {
+                q: "Jika $x=2$ adalah salah satu akar dari persamaan $x^2 + kx + 4 = 0$, maka nilai $k$ adalah...",
+                o: ["4", "-4", "2", "-2"],
+                a: "-4" // $(2)^2 + k(2) + 4 = 0 \Rightarrow 4 + 2k + 4 = 0 \Rightarrow 2k = -8 \Rightarrow k = -4$
+            },
+            {
+                q: "Hasil kali akar-akar dari $3x^2 + 5x - 2 = 0$ adalah...",
+                o: ["-2/3", "2/3", "-5/3", "5/3"],
+                a: "-2/3" // $c/a = -2/3$
+            },
+            {
+                q: "Jumlah akar-akar dari $5x^2 - 2x + 10 = 0$ adalah...",
+                o: ["-2/5", "2/5", "10", "2"],
+                a: "2/5" // $-b/a = -(-2)/5 = 2/5$
+            },
+            {
+                q: "Nilai diskriminan dari $x^2 - 9 = 0$ adalah...",
+                o: ["-36", "36", "0", "9"],
+                a: "36" // $a=1, b=0, c=-9 \Rightarrow D = 0^2 - 4(1)(-9) = 36$
+            },
+            {
+                q: "Jika $D > 0$, maka jenis akar-akar dari persamaan kuadrat adalah...",
+                o: ["Nyata dan kembar", "Tidak nyata (imajiner)", "Nyata dan berbeda", "Nyata dan berlawanan"],
+                a: "Nyata dan berbeda"
+            },
+            {
+                q: "Jika $D = 0$, maka jenis akar-akar dari persamaan kuadrat adalah...",
+                o: ["Nyata dan berbeda", "Tidak nyata (imajiner)", "Nyata dan kembar", "Nyata dan berkebalikan"],
+                a: "Nyata dan kembar"
+            },
+            {
+                q: "Agar $px^2 - 2x + 1 = 0$ tidak memiliki akar real, maka nilai $p$ harus...",
+                o: ["p > 1", "p < 1", "p = 1", "p < 0"],
+                a: "p > 1" // $D < 0 \Rightarrow (-2)^2 - 4(p)(1) < 0 \Rightarrow 4 - 4p < 0 \Rightarrow 4 < 4p \Rightarrow p > 1$
+            }
+        ];
+
+        // --- ELEMEN DOM ---
+        const gameContent = document.getElementById('game-content');
+        const turnDisplay = document.getElementById('turn-display');
+        const questionContainer = document.getElementById('question-container');
+        const questionText = document.getElementById('question-text');
+        const optionsGrid = document.getElementById('options-grid');
+        const resultContainer = document.getElementById('result-container');
+        const resultTitle = document.getElementById('result-title');
+        const resultMessage = document.getElementById('result-message');
+        const restartButton = document.getElementById('restart-button');
+        const rope = document.getElementById('rope');
+
+        // --- STATE PERMAINAN ---
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let currentTeam = 'A'; // 'A' atau 'B'
+        let ropePosition = 0; // -5 (A Menang) sampai +5 (B Menang). 0 = Tengah
+        const winPull = 5; // Butuh 5 tarikan untuk menang
+
+        // --- FUNGSI ---
+
+        // Fungsi untuk mengacak array (Fisher-Yates shuffle)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Memulai/Mengulang permainan
+        function startGame() {
+            // Acak seluruh bank soal
+            let shuffledPool = shuffleArray([...questionPool]);
+            
+            // Ambil 10 soal pertama untuk ronde ini
+            // Ini memastikan soalnya berbeda setiap kali "Main Lagi"
+            questions = shuffledPool.slice(0, 10);
+            
+            currentQuestionIndex = 0;
+            currentTeam = 'A';
+            ropePosition = 0;
+            
+            // Reset tampilan
+            resultContainer.classList.add('hidden');
+            gameContent.classList.remove('hidden');
+            questionContainer.classList.remove('hidden');
+            
+            // Muat soal pertama
+            updateRopeVisual();
+            loadQuestion();
+        }
+
+        // Memuat soal
+        function loadQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                // Semua soal habis, tentukan pemenang
+                endGame(false); // false = bukan karena tarikan maks
+                return;
+            }
+
+            // Update giliran
+            if (currentTeam === 'A') {
+                turnDisplay.textContent = "Giliran Tim A";
+                turnDisplay.className = `${turnDisplay.attributes.class_default.value} text-blue-600`;
+            } else {
+                turnDisplay.textContent = "Giliran Tim B";
+                turnDisplay.className = `${turnDisplay.attributes.class_default.value} text-red-600`;
+            }
+
+            // Tampilkan soal
+            const q = questions[currentQuestionIndex];
+            
+            // Render MathJax/KaTeX (jika ada) - Versi sederhana tanpa library
+            // Kita akan ganti $...$ dengan tampilan yang sedikit berbeda
+            questionText.innerHTML = q.q.replace(/\$(.*?)\$/g, '<span class="font-mono bg-gray-200 px-1 rounded">$1</span>');
+
+            // Tampilkan opsi
+            optionsGrid.innerHTML = '';
+            q.o.forEach(option => {
+                const button = document.createElement('button');
+                button.innerHTML = option.replace(/\$(.*?)\$/g, '<span class="font-mono bg-gray-200 px-1 rounded">$1</span>');
+                button.className = "w-full text-left p-4 bg-white border-2 border-gray-300 rounded-lg shadow-sm hover:border-blue-500 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-150";
+                
+                button.onclick = () => checkAnswer(option, q.a);
+                optionsGrid.appendChild(button);
+            });
+        }
+
+        // Cek jawaban
+        function checkAnswer(selectedOption, correctAnswer) {
+            let isCorrect = (selectedOption === correctAnswer);
+
+            // Nonaktifkan tombol sementara
+            optionsGrid.querySelectorAll('button').forEach(btn => btn.disabled = true);
+
+            if (isCorrect) {
+                // Jawaban Benar
+                if (currentTeam === 'A') {
+                    ropePosition--;
+                } else {
+                    ropePosition++;
+                }
+                
+                showFeedback(true);
+                
+            } else {
+                // Jawaban Salah
+                showFeedback(false);
+            }
+            
+            updateRopeVisual();
+
+            // Tunggu sebentar sebelum lanjut
+            setTimeout(() => {
+                // Cek kemenangan
+                if (ropePosition <= -winPull) {
+                    endGame(true, 'A');
+                } else if (ropePosition >= winPull) {
+                    endGame(true, 'B');
+                } else {
+                    // Ganti giliran dan lanjut ke soal berikutnya
+                    currentTeam = (currentTeam === 'A') ? 'B' : 'A';
+                    currentQuestionIndex++;
+                    loadQuestion();
+                }
+            }, 1500); // Tunda 1.5 detik
+        }
+        
+        // Tampilkan feedback benar/salah
+        function showFeedback(isCorrect) {
+            let feedbackText = '';
+            let feedbackColor = '';
+            
+            if(isCorrect) {
+                feedbackText = "BENAR! Tambang ditarik!";
+                feedbackColor = "bg-green-500";
+            } else {
+                feedbackText = "SALAH! Tambang tetap diam.";
+                feedbackColor = "bg-red-500";
+            }
+            
+            const feedbackEl = document.createElement('div');
+            feedbackEl.textContent = feedbackText;
+            feedbackEl.className = `fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-6 rounded-lg text-white font-bold text-2xl z-50 ${feedbackColor}`;
+            document.body.appendChild(feedbackEl);
+            
+            setTimeout(() => {
+                feedbackEl.remove();
+            }, 1300); // Hilang sebelum lanjut
+        }
+
+        // Update visual tambang
+        function updateRopeVisual() {
+            // Kita petakan ropePosition (-5 s/d 5) ke persentase (-33% s/d 33%)
+            // -5 -> -33% (Tim A Menang)
+            // 0 -> 0% (Tengah)
+            // 5 -> 33% (Tim B Menang)
+            // (50% / 6 zona = 8.33% per zona. 50% / 5 pull = 10%)
+            // Lebar tambang 192px (w-48). 
+            // Posisi awal: left-1/2, translateX(-50%)
+            // Kita akan ubah translateX-nya.
+            // Max gerak = 30% dari lebar kontainer
+            const maxMovePercent = 33; // Geser maks 33%
+            const movePercent = (ropePosition / winPull) * maxMovePercent;
+            
+            // Posisi awal -50% (tengah) + pergeseran
+            rope.style.transform = `translateX(calc(-50% + ${movePercent}%))`;
+        }
+
+        // Akhiri permainan
+        function endGame(isWinByPull, winner = null) {
+            questionContainer.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+            
+            if (isWinByPull) {
+                // Menang karena tarikan penuh
+                resultTitle.textContent = `Tim ${winner} Menang!`;
+                resultMessage.textContent = "Kalian berhasil menarik tambang sampai habis!";
+                if(winner === 'A') {
+                    resultTitle.className = "text-3xl font-bold mb-4 text-blue-600";
+                } else {
+                    resultTitle.className = "text-3xl font-bold mb-4 text-red-600";
+                }
+            } else {
+                // Menang karena soal habis (poin)
+                if (ropePosition < 0) {
+                    winner = 'A';
+                    resultTitle.className = "text-3xl font-bold mb-4 text-blue-600";
+                } else if (ropePosition > 0) {
+                    winner = 'B';
+                    resultTitle.className = "text-3xl font-bold mb-4 text-red-600";
+                } else {
+                    winner = null; // Seri
+                    resultTitle.className = "text-3xl font-bold mb-4 text-gray-700";
+                }
+                
+                if (winner) {
+                    resultTitle.textContent = `Tim ${winner} Menang!`;
+                    resultMessage.textContent = "Soal telah habis, dan Tim ${winner} unggul dalam tarikan!";
+                } else {
+                    resultTitle.textContent = "Seri!";
+                    resultMessage.textContent = "Soal telah habis, dan kedudukan seimbang!";
+                }
+            }
+        }
+
+        // Event listener
+        restartButton.addEventListener('click', startGame);
+
+        // Mulai permainan saat halaman dimuat
+        startGame();
+
+    </script>
+</body>
+</html>
+
